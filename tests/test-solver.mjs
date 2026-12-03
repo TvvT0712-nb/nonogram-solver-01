@@ -167,3 +167,28 @@ test('practice set: small and medium puzzles solve and verify', { timeout: 12000
   // eslint-disable-next-line no-console
   console.log(`  practice total ${(Date.now() - t0) / 1000}s`);
 });
+
+test('solvePuzzle: absurd dimensions return unsolved without allocating', () => {
+  // Regression (bug-hunter audit): a 99999x99999 puzzle used to throw
+  // RangeError (Array buffer allocation failed) and crash the whole run.
+  const r = solvePuzzle({ width: 99999, height: 99999, rows: [], cols: [] }, 1000);
+  assert.equal(r.status, 'unsolved');
+  assert.equal(r.work, 0);
+  const r2 = solvePuzzle({ width: NaN, height: 5, rows: [], cols: [] }, 1000);
+  assert.equal(r2.status, 'unsolved');
+});
+
+test('solvePuzzle: i005 solves even with a trimmed budget (probe cap)', () => {
+  // Regression: the probe cap used to be 40% of the per-puzzle budget, so
+  // when main.ts's shared global budget trimmed i005's budget to ~118k,
+  // the probe was capped at ~47k and i005 (which needs ~73k of probe
+  // work) stopped solving — a direct main.ts run scored 500,000 while
+  // grade-local on the old commit scored 600,000. i005 must solve at any
+  // budget >= 100k.
+  const kit = '/home/hatch/workspace/makefun/nonogram-solver-01-run-20261202-kit';
+  const text = readFileSync(join(kit, 'practice/input/i005/puzzle.txt'), 'utf8');
+  const p = parsePuzzle(text);
+  const r = solvePuzzle(p, 100000);
+  assert.equal(r.status, 'solved', `i005 unsolved at budget 100k (work ${r.work})`);
+  assert.equal(verifyGrid(p, r.grid), true);
+});

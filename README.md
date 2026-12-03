@@ -13,19 +13,25 @@ A from-scratch nonogram solver for make.fun's
 and writes `/output/<id>/solution.txt` (`#` filled, `.` empty, one line per
 row). It solves with exact line solving (forward/backward dynamic
 programming over each line's block placements) propagated to a fixed point,
-full probing at every search node (each unknown cell tried both ways; a
-value that contradicts is ruled out, cells both trials agree on are kept),
-and depth-first search branching on single cells from the most constrained
-line. All work is budgeted by line solves — a global budget shared across
-the set plus a per-puzzle cap, never by wall clock — so two runs write
-identical bytes and the set always finishes well inside the 60 s budget.
+root probing for puzzles up to 50 on a side (one pass at a time, stopping
+when a pass resolves little), and depth-first search branching on the line
+with the fewest consistent placements — each branch fixes a whole line at
+once, falling back to single-cell branching when a line has too many
+placements to enumerate, on an explicit stack rather than recursion. A
+hardness gate caps the search when probing barely scratches a puzzle, so a
+hard puzzle fails fast instead of eating the set's wall budget. All work is
+budgeted by line solves — a global budget shared across the set plus a
+per-puzzle cap, never by wall clock — so two runs write identical bytes and
+the set always finishes well inside the 60 s budget. Malformed puzzles are
+answered with a placeholder instead of crashing the run.
 
 Practice set: 6 of 10 solved (i001–i006), score 600,000 vs the house
 baseline's 200,000. The four 60–70 puzzles are random dense grids where
 line solving settles almost nothing and probing resolves about one cell a
 pass, so no from-scratch exact search in this entry cracks them within the
 shared budget; the entry banks the six it can solve instead of gambling
-the set's time on them.
+the set's time on them. Fresh-set spot checks (3 drawn sets): 15-25 6/6,
+20-30 6/6, 40-50 5/6, 60-70 0/12.
 
 Run locally:
 
